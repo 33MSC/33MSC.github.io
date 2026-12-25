@@ -34,6 +34,50 @@ video {
   object-fit: cover;
   background: #000;
 }
+
+#volumeButton {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 10;
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+  border: none;
+  background: transparent;
+  color: #aaa;
+  opacity: 0.48;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+#volumeButton:hover {
+  opacity: 0.85;
+}
+
+#volumeButton svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#soundWaves,
+#soundOn {
+  display: none;
+}
+
+#volumeButton.is-on #soundWaves,
+#volumeButton.is-on #soundOn {
+  display: block;
+}
+
+#volumeButton.is-on #soundOff {
+  display: none;
+}
 </style>
 </head>
 
@@ -43,46 +87,61 @@ video {
   id="video"
   autoplay
   loop
+  muted
   playsinline
   preload="auto"
 >
-  <source src="light(web2)(2).mp4" type="video/mp4">
+  <source src="light(web2)(2).mov" type="video/mov">
 </video>
+
+<button id="volumeButton" aria-label="Turn sound on" title="Turn sound on">
+  <svg viewBox="0 0 24 24">
+    <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+    <g id="soundWaves">
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+      <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+    </g>
+    <path id="soundOff" d="m16 9 5 6m0-6-5 6"/>
+    <path id="soundOn" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+  </svg>
+</button>
 
 <script>
 const video = document.getElementById("video");
+const button = document.getElementById("volumeButton");
 
-async function startVideo() {
-  video.muted = false;
+function updateIcon() {
+  button.classList.toggle("is-on", !video.muted);
+  button.setAttribute(
+    "aria-label",
+    video.muted ? "Turn sound on" : "Turn sound off"
+  );
+  button.title = video.muted ? "Turn sound on" : "Turn sound off";
+}
 
-  try {
-    await video.play();
-  } catch (error) {
-    // If autoplay with sound is blocked,
-    // start playing silently instead.
-    video.muted = true;
+// Start the video silently so autoplay can work.
+video.play().catch(() => {
+  console.log("Video playback was blocked.");
+});
+
+// Toggle sound when the icon is tapped.
+button.addEventListener("click", async () => {
+  if (video.muted) {
+    video.muted = false;
+
     try {
       await video.play();
     } catch (error) {
-      console.log("Playback could not start.");
-    }
-  }
-}
-
-// Attempt playback immediately on page load.
-startVideo();
-
-// If the browser blocked sound, the first
-// click or tap anywhere will enable it.
-document.addEventListener("pointerdown", () => {
-  if (video.muted) {
-    video.muted = false;
-    video.play().catch(() => {
       video.muted = true;
-    });
+    }
+  } else {
+    video.muted = true;
   }
-}, { once: true });
 
+  updateIcon();
+});
+
+updateIcon();
 </script>
 
 </body>
